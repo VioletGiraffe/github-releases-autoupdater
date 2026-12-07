@@ -151,6 +151,9 @@ void CUpdaterDialog::onUpdateAvailable(const CAutoUpdaterGithub::ChangeLog& chan
 			cursor.insertFragment(QTextDocumentFragment{ &releaseDocument });
 		}
 
+		// The insertions pushed the viewer's own cursor to the end, and the viewer's first show scrolls to its cursor
+		_changeLogViewer->moveCursor(QTextCursor::Start);
+
 		_latestUpdateUrl = changelog.front().versionUpdateUrl;
 
 		const bool prerelease = changelog.front().isPrerelease;
