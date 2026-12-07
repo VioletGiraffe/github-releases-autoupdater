@@ -1,12 +1,14 @@
 #include "cupdaterdialog.h"
 
 DISABLE_COMPILER_WARNINGS
+#include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
 #include <QMessageBox>
+#include <QPointer>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QStackedWidget>
@@ -17,6 +19,8 @@ DISABLE_COMPILER_WARNINGS
 #include <QTextDocumentFragment>
 #include <QTextEdit>
 #include <QTextFormat>
+#include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 RESTORE_COMPILER_WARNINGS
 
@@ -110,7 +114,12 @@ void CUpdaterDialog::applyUpdate()
 	}
 #endif
 
-	QDesktopServices::openUrl(QUrl(_latestUpdateUrl));
+	// On Wayland, QDesktopServices::openUrl() launches only once the focus window receives an activation token: destroying this dialog first loses the launch
+	// The delay spans more than one event loop pass: a caller that destroys the dialog after it closes does so before the call, not while the token is pending
+	QTimer::singleShot(20, QCoreApplication::instance(), [url = _latestUpdateUrl, parent = QPointer{ parentWidget() }] {
+		if (!QDesktopServices::openUrl(QUrl(url)))
+			QMessageBox::warning(parent, tr("Download failed"), tr("Failed to open %1").arg(url));
+	});
 	accept();
 }
 
