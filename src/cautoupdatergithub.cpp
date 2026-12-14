@@ -98,6 +98,11 @@ CAutoUpdaterGithub::CAutoUpdaterGithub(QString githubRepositoryName, QString ass
 	assert(!_currentVersionString.isEmpty());
 }
 
+CAutoUpdaterGithub::~CAutoUpdaterGithub()
+{
+	cancelDownload();
+}
+
 void CAutoUpdaterGithub::setUpdateStatusListener(UpdateStatusListener* listener)
 {
 	_listener = listener;
@@ -128,10 +133,24 @@ void CAutoUpdaterGithub::downloadAndInstallUpdate(const QString& updateUrl)
 	request.setSslConfiguration(QSslConfiguration::defaultConfiguration()); // HTTPS
 	request.setMaximumRedirectsAllowed(5);
 	request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-	QNetworkReply * reply = _networkManager.get(request);
-	connect(reply, &QNetworkReply::readyRead, this, &CAutoUpdaterGithub::onNewDataDownloaded);
-	connect(reply, &QNetworkReply::downloadProgress, this, &CAutoUpdaterGithub::onDownloadProgress);
-	connect(reply, &QNetworkReply::finished, this, &CAutoUpdaterGithub::updateDownloaded, Qt::UniqueConnection);
+	_downloadReply = _networkManager.get(request);
+	connect(_downloadReply, &QNetworkReply::readyRead, this, &CAutoUpdaterGithub::onNewDataDownloaded);
+	connect(_downloadReply, &QNetworkReply::downloadProgress, this, &CAutoUpdaterGithub::onDownloadProgress);
+	connect(_downloadReply, &QNetworkReply::finished, this, &CAutoUpdaterGithub::updateDownloaded, Qt::UniqueConnection);
+}
+
+void CAutoUpdaterGithub::cancelDownload()
+{
+	if (!_downloadReply)
+		return;
+
+	// abort() emits finished(), which must not reach updateDownloaded()
+	_downloadReply->disconnect(this);
+	_downloadReply->abort();
+	_downloadReply->deleteLater();
+	_downloadReply = nullptr;
+
+	_downloadedBinaryFile.remove();
 }
 
 void CAutoUpdaterGithub::updateCheckRequestFinished()
@@ -208,9 +227,11 @@ void CAutoUpdaterGithub::updateDownloaded()
 		return;
 
 	reply->deleteLater();
+	_downloadReply = nullptr;
 
 	if (reply->error() != QNetworkReply::NoError)
 	{
+		_downloadedBinaryFile.remove();
 		if (_listener)
 			_listener->onUpdateError(reply->errorString());
 

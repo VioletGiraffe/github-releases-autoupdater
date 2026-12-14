@@ -5,6 +5,7 @@
 DISABLE_COMPILER_WARNINGS
 #include <QFile>
 #include <QNetworkAccessManager>
+#include <QPointer>
 #include <QString>
 RESTORE_COMPILER_WARNINGS
 
@@ -51,11 +52,14 @@ public:
 					   QString assetName, // The release asset's name without the architecture and the extension, e. g. App for App-aarch64.AppImage
 					   QString currentVersionString,
 					   const std::function<bool (const QString&, const QString&)>& versionStringComparatorLessThan = {});
+	~CAutoUpdaterGithub() override;
 
 	void setUpdateStatusListener(UpdateStatusListener* listener);
 
 	void checkForUpdates();
 	void downloadAndInstallUpdate(const QString& updateUrl);
+	// Deletes the partially downloaded file; the listener is not notified. No-op when no download is in progress
+	void cancelDownload();
 
 private:
 	void updateCheckRequestFinished();
@@ -73,5 +77,6 @@ private:
 	UpdateStatusListener* _listener = nullptr;
 
 	QNetworkAccessManager _networkManager;
+	QPointer<QNetworkReply> _downloadReply;
 };
 

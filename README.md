@@ -8,7 +8,7 @@ Automatic installation is only implemented on Windows, where the downloaded `.ex
   The optional fourth argument is a less-than comparator for version strings. The default is case-insensitive natural sorting.
 2. Pass your `CAutoUpdaterGithub::UpdateStatusListener` implementation to `setUpdateStatusListener()`.
 3. Call `checkForUpdates()`. `onUpdateAvailable()` is called asynchronously with every release newer than the current version, in GitHub's order (newest first). The changelog is empty when no update is available.
-4. Call `downloadAndInstallUpdate()` with a changelog entry's `versionUpdateUrl`. The listener receives `onUpdateDownloadProgress()` during the download and `onUpdateDownloadFinished()` before the installer is launched.
+4. Call `downloadAndInstallUpdate()` with a changelog entry's `versionUpdateUrl`. The listener receives `onUpdateDownloadProgress()` during the download and `onUpdateDownloadFinished()` before the installer is launched. `cancelDownload()` stops the download silently and deletes the partial file.
 
 `onUpdateError()` reports a failure of any step.
 

@@ -4,12 +4,12 @@
 
 DISABLE_COMPILER_WARNINGS
 #include <QDialog>
+#include <QElapsedTimer>
 RESTORE_COMPILER_WARNINGS
 
 class QDialogButtonBox;
 class QLabel;
 class QProgressBar;
-class QStackedWidget;
 class QTextEdit;
 
 class CUpdaterDialog final : public QDialog, private CAutoUpdaterGithub::UpdateStatusListener
@@ -21,8 +21,11 @@ public:
 							const QString& versionString,
 							bool silentCheck = false);
 
+	void reject() override;
+
 private:
 	void applyUpdate();
+	void updateDownloadSpeed(qint64 bytesReceived);
 
 private:
 	// If no updates are found, the changelog is empty
@@ -32,20 +35,25 @@ private:
 	void onUpdateError(const QString& errorMessage) override;
 
 private:
-	QStackedWidget* _pages;
-	QWidget* _progressPage;
-	QLabel* _lblOperationInProgress;
-	QProgressBar* _progressBar;
-	QLabel* _lblPercentage;
+	QWidget* _searchPage;
 	QWidget* _changelogPage;
 	QLabel* _lblUpdateAvailable;
 	QTextEdit* _changeLogViewer;
+	QWidget* _downloadPanel;
+	QLabel* _lblDownloadTitle;
+	QProgressBar* _downloadProgressBar;
+	QLabel* _lblDownloadDetails;
 	QDialogButtonBox* _buttonBox;
 
 	const bool _silent;
 	bool _updateDownloadStarted = false;
 
-	QString _latestUpdateUrl;
+	QElapsedTimer _downloadTimer;
+	qint64 _speedSampleTimeMs = 0;
+	qint64 _speedSampleBytes = 0;
+	double _bytesPerSecond = 0.0; // 0 until the first sample
+
+	CAutoUpdaterGithub::VersionEntry _latestRelease;
 	CAutoUpdaterGithub _updater;
 };
 
