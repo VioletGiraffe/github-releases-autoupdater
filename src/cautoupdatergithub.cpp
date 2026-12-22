@@ -141,13 +141,14 @@ void CAutoUpdaterGithub::downloadAndInstallUpdate(const QString& updateUrl)
 
 void CAutoUpdaterGithub::cancelDownload()
 {
-	if (!_downloadReply)
+	QNetworkReply* const reply = _downloadReply;
+	if (!reply)
 		return;
 
 	// abort() emits finished(), which must not reach updateDownloaded()
-	_downloadReply->disconnect(this);
-	_downloadReply->abort();
-	_downloadReply->deleteLater();
+	reply->disconnect(this);
+	reply->abort();
+	reply->deleteLater();
 	_downloadReply = nullptr;
 
 	_downloadedBinaryFile.remove();
